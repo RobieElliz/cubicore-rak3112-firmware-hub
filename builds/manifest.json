@@ -1,0 +1,98 @@
+{
+    "board": "Cubicore Devboard (RAK3112 / ESP32-S3)",
+    "chip": "ESP32-S3",
+    "flashMode": "dio",
+    "flashFreq": "80m",
+    "flashSize": "16MB",
+    "baudrate": 460800,
+    "generatedAt": "2026-12-18T02:42:54.392426Z",
+    "targets": {
+        "main": {
+            "label": "MAIN Hub (Channel 1)",
+            "freqMhz": "916.600 MHz",
+            "specs": "SF10 | BW125 | LEDs GPIO 45/46 | BLE Prov | Sync Master",
+            "uart": "UART1 TX=GPIO43, RX=GPIO44 (Straight-through)",
+            "lns": "au1.cloud.thethings.network:1700",
+            "sntp": "ntp.pagasa.dost.gov.ph",
+            "builtAt": "2026-11-13T12:30:35.5154536Z",
+            "files": [
+                {
+                    "address": "0x0",
+                    "path": "rak3112_main_bootloader.bin",
+                    "role": "bootloader",
+                    "size": 20928
+                },
+                {
+                    "address": "0x8000",
+                    "path": "rak3112_main_partition-table.bin",
+                    "role": "partition-table",
+                    "size": 3072
+                },
+                {
+                    "address": "0x10000",
+                    "path": "rak3112_main_lorahub.bin",
+                    "role": "app",
+                    "size": 1258144
+                }
+            ]
+        },
+        "basic": {
+            "label": "BASIC Hub (Channel 2)",
+            "freqMhz": "916.800 MHz",
+            "specs": "SF10 | BW125 | Headless | UART Sync Slave",
+            "uart": "UART1 TX=GPIO44, RX=GPIO43 (Straight-through)",
+            "lns": "au1.cloud.thethings.network:1700",
+            "sntp": "ntp.pagasa.dost.gov.ph",
+            "builtAt": "2026-11-13T12:34:26.0612698Z",
+            "files": [
+                {
+                    "address": "0x0",
+                    "path": "rak3112_basic_bootloader.bin",
+                    "role": "bootloader",
+                    "size": 20928
+                },
+                {
+                    "address": "0x8000",
+                    "path": "rak3112_basic_partition-table.bin",
+                    "role": "partition-table",
+                    "size": 3072
+                },
+                {
+                    "address": "0x10000",
+                    "path": "rak3112_basic_lorahub.bin",
+                    "role": "app",
+                    "size": 980544
+                }
+            ]
+        },
+        "single_lte": {
+            "label": "SINGLE Channel LTE Hub",
+            "freqMhz": "916.600 MHz",
+            "specs": "SF10 | BW125 | LTE Primary A7670C | Wi-Fi Fallback | LEDs/BLE Prov",
+            "uart": "UART2 ESP TX=GPIO18, ESP RX=GPIO17 (A7670C @ 460800)",
+            "lns": "au1.cloud.thethings.network:1700",
+            "sntp": "ntp.pagasa.dost.gov.ph",
+            "builtAt": "2026-12-18T02:42:51.932369Z",
+            "files": [
+                {
+                    "address": "0x0",
+                    "path": "rak3112_single_lte_bootloader.bin",
+                    "role": "bootloader",
+                    "size": 20832
+                },
+                {
+                    "address": "0x8000",
+                    "path": "rak3112_single_lte_partition-table.bin",
+                    "role": "partition-table",
+                    "size": 3072
+                },
+                {
+                    "address": "0x10000",
+                    "path": "rak3112_single_lte_lorahub.bin",
+                    "role": "app",
+                    "size": 1330464
+                }
+            ]
+        }
+    }
+}

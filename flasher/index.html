@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+  Copyright (c) 2026 Cubicore - Robie Elliz Tizon (@RobieElliz)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cubicore RAK3112 — 2-Channel Hub Flasher</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Cubicore Devboard (RAK3112) — PH915 Hub Flasher</h1>
+        <p class="subtitle">Offline WebSerial ESP32-S3 Flasher &amp; Monitor &middot; Works on Windows &amp; macOS (Chrome / Edge)</p>
+      </div>
+      <div class="top-actions">
+        <span id="browserBadge" class="pill">Checking WebSerial...</span>
+        <span id="portBadge" class="pill">USB: Not selected</span>
+        <button id="btnPickPort" class="btn-sec" type="button">Pick USB Port</button>
+        <button id="btnRefreshManifest" class="btn-sec" type="button" title="Reload binary info from disk">Reload Bins</button>
+      </div>
+    </header>
+
+    <div id="noWebSerialBanner" class="banner hidden">
+      <strong>WebSerial API is not available in this browser.</strong>
+      Open this URL in <strong>Google Chrome</strong>, <strong>Microsoft Edge</strong>, <strong>Brave</strong>, or <strong>Arc</strong> over <code>http://127.0.0.1</code> (Safari and Firefox do not support WebSerial).
+    </div>
+
+    <section class="cards-grid">
+      <article class="card card-main">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Build 1: MAIN Hub</h2>
+          </div>
+          <span class="freq-badge">916.600 MHz</span>
+        </div>
+        <ul class="spec-list">
+          <li><strong>LoRa / LNS:</strong> SF10 &middot; BW125 &middot; <code>au1.cloud.thethings.network:1700</code></li>
+          <li>
+            <strong>Dual LEDs:</strong>
+            <span class="led-dots"><span class="dot dot-blue"></span>Blue GPIO 45</span> +
+            <span class="led-dots"><span class="dot dot-green"></span>Green GPIO 46</span>
+          </li>
+          <li><strong>Provisioning:</strong> BLE (<code>LRHB_xxxxxx</code>) &middot; Double-tap BOOT (GPIO 0)</li>
+          <li><strong>Inter-Board UART:</strong> Sync Master (<code>TX=43, RX=44</code>)</li>
+        </ul>
+        <div id="metaMain" class="meta-box">Loading firmware metadata...</div>
+        <button id="btnFlashMain" class="btn-flash btn-main" type="button">Flash MAIN Firmware (916.6 MHz)</button>
+      </article>
+
+      <article class="card card-basic">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Build 2: BASIC Secondary</h2>
+          </div>
+          <span class="freq-badge">916.800 MHz</span>
+        </div>
+        <ul class="spec-list">
+          <li><strong>LoRa / LNS:</strong> SF10 &middot; BW125 &middot; <code>au1.cloud.thethings.network:1700</code></li>
+          <li><strong>Hardware UI:</strong> Headless (no onboard LEDs, BLE disabled)</li>
+          <li><strong>Provisioning:</strong> Auto-synced from Main over GPIO 43/44 UART</li>
+          <li><strong>Inter-Board UART:</strong> Sync Slave (<code>TX=44, RX=43</code>)</li>
+        </ul>
+        <div id="metaBasic" class="meta-box">Loading firmware metadata...</div>
+        <button id="btnFlashBasic" class="btn-flash btn-basic" type="button">Flash BASIC Firmware (916.8 MHz)</button>
+      </article>
+
+      <article class="card card-single">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Build 3: SINGLE Channel LTE</h2>
+          </div>
+          <span class="freq-badge">916.600 MHz</span>
+        </div>
+        <ul class="spec-list">
+          <li><strong>LoRa / LNS:</strong> SF10 &middot; BW125 &middot; <code>au1.cloud.thethings.network:1700</code></li>
+          <li><strong>WAN:</strong> LTE primary (A7670C PPPoS) &middot; saved Wi-Fi STA fallback</li>
+          <li><strong>Hardware UI:</strong> Blue/Green LEDs GPIO 45/46 &middot; BOOT double-tap BLE provisioning</li>
+          <li><strong>Modem UART:</strong> UART2 <code>ESP TX=GPIO18, ESP RX=GPIO17</code> @ 460800 (standalone, no peer link)</li>
+        </ul>
+        <div id="metaSingleLte" class="meta-box">Loading firmware metadata...</div>
+        <button id="btnFlashSingleLte" class="btn-flash btn-single" type="button">Flash SINGLE LTE Firmware (916.6 MHz)</button>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="options-bar">
+        <div class="field">
+          <label for="flashScope">Flash Scope:</label>
+          <select id="flashScope">
+            <option value="full_keep" selected>Full Firmware (Keep Wi-Fi / NVS)</option>
+            <option value="factory_erase">Clean Factory Flash (Erase All Flash)</option>
+            <option value="app_only">App Only (Fast 0x10000)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="baudRate">Flash Baud:</label>
+          <select id="baudRate">
+            <option value="460800" selected>460800 (ESP-IDF Default)</option>
+            <option value="921600">921600 (Fast)</option>
+            <option value="115200">115200 (Safe)</option>
+          </select>
+        </div>
+
+        <label class="chk" title="Prompt USB port chooser on every flash click so you don't accidentally flash the wrong board when swapping Main/Basic">
+          <input id="chkPromptPerFlash" type="checkbox" checked />
+          Prompt USB port each flash
+        </label>
+
+        <label class="chk" title="Filter browser USB picker to Espressif VID 0x303A">
+          <input id="chkFilterEsp" type="checkbox" checked />
+          Filter ESP32 USB (0x303A)
+        </label>
+
+        <label class="chk">
+          <input id="chkVerifyMd5" type="checkbox" checked />
+          Verify MD5
+        </label>
+
+        <label class="chk">
+          <input id="chkAutoMonitor" type="checkbox" checked />
+          Auto-open Monitor after flash
+        </label>
+      </div>
+    </section>
+
+    <section class="panel progress-wrap">
+      <div class="progress-head">
+        <span id="progressStage" class="progress-stage">Idle &mdash; Ready to flash</span>
+        <span id="progressStats" class="progress-stats">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+      <div class="hint-text">
+        Recovery tip: ESP32-S3 native USB auto-resets into download mode automatically. If a board is stuck in a boot loop or deep sleep, hold <strong>BOOT</strong>, tap <strong>RST</strong>, release <strong>BOOT</strong>, then click Flash.
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="console-head">
+        <div class="console-title">
+          <span>Output &amp; USB Serial Monitor</span>
+          <span id="monitorBadge" class="pill">Monitor: Off</span>
+        </div>
+        <div class="console-actions">
+          <select id="monitorBaud" aria-label="Monitor baud rate">
+            <option value="115200" selected>115200 baud</option>
+            <option value="460800">460800 baud</option>
+          </select>
+          <button id="btnStartMonitor" class="btn-sec" type="button">Start Monitor</button>
+          <button id="btnStopMonitor" class="btn-danger" type="button" disabled>Stop Monitor</button>
+          <button id="btnResetBoard" class="btn-sec" type="button" disabled>Reset Board</button>
+          <button id="btnCopyLog" class="btn-sec" type="button">Copy Logs</button>
+          <button id="btnClearLog" class="btn-sec" type="button">Clear</button>
+        </div>
+      </div>
+      <div id="terminal" class="terminal" role="log" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

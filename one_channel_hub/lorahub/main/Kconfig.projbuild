@@ -1,0 +1,275 @@
+menu "LoRaWAN one-channel hub config"
+
+menu "Hardware Configuration"
+
+    choice GATEWAY_HW_BOARD
+        prompt "Board type"
+        default HELTEC_WIFI_LORA_32_V3
+        help
+            Select the hardware board on which the LoRaHub is run (Semtech DevKit, Heltec WiFi LoRa 32 v3, ...).
+        config SEMTECH_DEVKIT
+            bool "Semtech DevKit"
+            help
+                Select Semtech DevKit.
+        config EBYTES_ESP32_LR1121
+            bool "EBytes ESP32 LR1121"
+            help
+                Select EBytes ESP32+LR1121.
+        config HELTEC_WIFI_LORA_32_V3
+            bool "Heltec WiFi LoRa 32 v3"
+            help
+                Select Heltec WiFi LoRa 32 v3.
+        config SEEED_XIAO_ESP32S3_DEVKIT
+            bool "Seeed Xiao ESP32S3"
+            help
+                Select Seeed Xiao ESP32S3.
+        config LILYGO_T3S3_LORA32
+            bool "Lilygo T3S3 LoRa32"
+            help
+                Select Lilygo T3S3 LoRa32.
+        config RAK3112
+            bool "Cubicore Devboard / RAK3112 (ESP32-S3 + SX1262)"
+            help
+                Select RAK3112 (Cubicore Devboard) ESP32-S3 + SX1262.
+    endchoice
+
+	choice RADIO_TYPE
+		prompt "LoRa radio type"
+		default RADIO_TYPE_SX1262 if HELTEC_WIFI_LORA_32_V3 || RAK3112
+		help
+			Select the radio type used by the LoRaHub (sx1261, sx1262, sx1268, llcc68, lr1121).
+
+		config RADIO_TYPE_SX1261
+			bool "sx1261"
+			help
+				Select sx1261 radio.
+
+		config RADIO_TYPE_SX1262
+			bool "sx1262"
+			help
+				Select sx1262 radio.
+
+		config RADIO_TYPE_SX1268
+			bool "sx1268"
+			help
+				Select sx1268 radio.
+
+		config RADIO_TYPE_LLCC68
+			bool "llcc68"
+			help
+				Select llcc68 radio.
+
+		config RADIO_TYPE_LR1121
+			bool "lr1121"
+			help
+				Select lr1121 radio.
+	endchoice
+
+    config GATEWAY_DISPLAY
+        bool "OLED Display"
+        default n if RAK3112
+        default y
+        help
+            Is there an OLED display connected ?
+
+    if RAK3112
+        menu "Cubicore Dual-Board Hub Configuration"
+
+            choice CUBICORE_HUB_ROLE
+                prompt "Hub board role"
+                default CUBICORE_ROLE_MAIN
+                help
+                    Select whether this firmware runs on the Main board (LEDs, BLE provisioning, sync master),
+                    the Basic board (headless, receives WiFi credentials via UART), or a standalone Single
+                    Channel hub (LEDs, BLE provisioning, optional LTE backhaul).
+                config CUBICORE_ROLE_MAIN
+                    bool "Main (916.6 MHz, LEDs, BLE Provisioning, Sync Master)"
+                config CUBICORE_ROLE_BASIC
+                    bool "Basic (916.8 MHz, Headless, Sync Slave)"
+                config CUBICORE_ROLE_SINGLE
+                    bool "Single Channel (Standalone, LEDs, BLE Provisioning, optional LTE)"
+            endchoice
+
+            config CUBICORE_HAS_STATUS_LEDS
+                bool "Enable dual status LEDs (Blue=GPIO45, Green=GPIO46)"
+                default y if CUBICORE_ROLE_MAIN || CUBICORE_ROLE_SINGLE
+                default n
+                help
+                    Enable LEDC PWM dual-LED status indicators on GPIO45 (Blue) and GPIO46 (Green).
+
+            config CUBICORE_BOOT_DOUBLE_TAP_PROV
+                bool "Trigger BLE WiFi provisioning on runtime BOOT double-tap"
+                default y if CUBICORE_ROLE_MAIN || CUBICORE_ROLE_SINGLE
+                default n
+                help
+                    Monitor BOOT button (GPIO0) at runtime and enter BLE provisioning on double-tap.
+
+            config CUBICORE_PEER_SYNC_ENABLE
+                bool "Enable inter-board UART WiFi sync"
+                default y if CUBICORE_ROLE_MAIN || CUBICORE_ROLE_BASIC
+                default n
+                help
+                    Synchronize WiFi credentials and heartbeats between Main and Basic over UART1.
+
+            if CUBICORE_PEER_SYNC_ENABLE
+                config CUBICORE_PEER_UART_TX_GPIO
+                    int "Inter-board UART TX GPIO"
+                    default 43 if CUBICORE_ROLE_MAIN
+                    default 44
+                    help
+                        UART1 TX GPIO (Main=43, Basic=44 for straight-through 43<->43, 44<->44 wiring).
+
+                config CUBICORE_PEER_UART_RX_GPIO
+                    int "Inter-board UART RX GPIO"
+                    default 44 if CUBICORE_ROLE_MAIN
+                    default 43
+                    help
+                        UART1 RX GPIO (Main=44, Basic=43 for straight-through 43<->43, 44<->44 wiring).
+            endif # CUBICORE_PEER_SYNC_ENABLE
+
+            config CUBICORE_WAN_LTE
+                bool "Enable A7670C LTE backhaul (LTE primary WAN, saved Wi-Fi STA fallback)"
+                default n
+                help
+                    Use a SIMCom A7670C Cat.1 LTE modem over PPPoS as the primary WAN.
+                    Saved Wi-Fi STA credentials (from BLE provisioning) are used only after LTE fails.
+                    Intended for CUBICORE_ROLE_SINGLE (not compatible with peer sync).
+
+            if CUBICORE_WAN_LTE
+                config CUBICORE_LTE_UART_NUM
+                    int "LTE modem UART controller"
+                    default 2
+                    range 1 2
+                    help
+                        UART controller for the A7670C modem (UART2 default; UART1 is used by peer sync on dual builds).
+
+                config CUBICORE_LTE_UART_TX_GPIO
+                    int "LTE modem UART TX GPIO (ESP TX -> A7670C RXD)"
+                    default 18
+
+                config CUBICORE_LTE_UART_RX_GPIO
+                    int "LTE modem UART RX GPIO (ESP RX <- A7670C TXD)"
+                    default 17
+                    help
+                        Hardware bench wiring on Cubicore Devboard: A7670C TX -> GPIO17 (ESP RX),
+                        A7670C RX -> GPIO18 (ESP TX). Crossed pairing TX18->RX_modem, RX17<-TX_modem.
+
+                config CUBICORE_LTE_UART_BAUD
+                    int "LTE modem UART baud rate"
+                    default 460800
+            endif # CUBICORE_WAN_LTE
+
+        endmenu # Cubicore Dual-Board Hub Configuration
+    endif # RAK3112
+
+endmenu # Hardware Configuration
+
+menu "Packet Forwarder Configuration"
+
+    config GATEWAY_ID_AUTO
+        bool "Gateway_ID AUTO"
+        default y
+        help
+            Gateway ID automatically set based on MAC address.
+
+    if !GATEWAY_ID_AUTO
+        config GATEWAY_ID_CUSTOM
+            string "User defined Gateway ID"
+            help
+                Set Gateway ID. Hex string, 8 bytes.
+    endif # GATEWAY_ID_AUTO
+
+    config GET_CFG_FROM_FLASH
+        bool "Get config from flash in priority"
+        default y
+        help
+            Get gateway configuration from NVS flash for existing fields.
+
+    config CHANNEL_FREQ_HZ
+        int "Channel frequency in Hertz"
+        default 868100000
+        range 150000000 2500000000
+        help
+            Set frequency to use [Hz].
+
+    config CHANNEL_LORA_SPREADING_FACTOR_1
+        int "Channel LoRa Spreading Factor 1"
+        default 7
+        range 5 12
+        help
+            Set LoRa channel first spreading factor [5..12].
+
+    config CHANNEL_LORA_SPREADING_FACTOR_2
+        int "Channel LoRa Spreading Factor 2 (LR1121 only)"
+        default 0
+        range 0 12
+        help
+            Set LoRa channel second spreading factor, 0 to disable, or [5..12].
+
+    config CHANNEL_LORA_BANDWIDTH
+        int "Channel LoRa bandwidth in kHz"
+        default 125
+        range 125 800
+        help
+            Set LoRa channel bandwidth (125, 250, 500, 200, 400, 800) kHz.
+
+    config NETWORK_SERVER_ADDRESS
+        string "LoRaWAN network server URL or IP address"
+        default "eu1.cloud.thethings.network"
+        help
+            Set the LoRaWAN network server address URL or IP.
+
+    config NETWORK_SERVER_PORT
+        int "LoRaWAN network server port"
+        default 1700
+        help
+            Set the LoRaWAN network server port.
+
+    config SNTP_SERVER_ADDRESS
+        string "URL or IP address of the SNTP server"
+        default "pool.ntp.org"
+        help
+            Set the SNTP server address URL or IP.
+
+endmenu # Packet Forwarder Configuration
+
+menu "WiFi Configuration"
+
+    config WIFI_CONNECT_MAXIMUM_RETRY
+        int "Maximum number of attempts to connect to the configured WiFi"
+        default 10
+        range 0 255
+        help
+            Set the Maximum retry to avoid station reconnecting to the AP unlimited when the AP is really inexistent.
+
+    config WIFI_PROV_OVER_BLE
+        bool "Enable WiFi provisionning over BLE"
+        default y
+        help
+            The Gateway will initiate WiFi provisioning over BLE.
+
+    if WIFI_PROV_OVER_BLE
+        config WIFI_PROV_DELAY_S
+            int  "WiFi provisioning delay (s)"
+            default 5
+            range 0 255
+            help
+                Waiting period at startup for the user to activate WiFi provisioning mode (in seconds).
+    endif # WIFI_PROV_OVER_BLE
+
+    if !WIFI_PROV_OVER_BLE
+        config WIFI_SSID
+            string  "WiFi SSID"
+            default "my-ssid"
+            help
+                WiFi credentials SSID.
+        config WIFI_PASSWORD
+            string  "WiFi password"
+            default "my-password"
+            help
+                WiFi credentials password.
+    endif # WIFI_PROV_OVER_BLE
+
+endmenu # WiFi Configuration
+
+endmenu # LoRa 1-CH HUB Configuration

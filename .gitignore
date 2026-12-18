@@ -1,0 +1,9 @@
+.DS_Store
+._*
+.vscode/
+one_channel_hub/bin/
+one_channel_hub/lorahub/build/
+one_channel_hub/lorahub/build_*/
+!one_channel_hub/lorahub/build_rak3112_dual.ps1
+one_channel_hub/lorahub/managed_components/
+one_channel_hub/lorahub/sdkconfig
